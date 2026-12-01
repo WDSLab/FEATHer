@@ -17,15 +17,7 @@ SRAM, no FPU; NUCLEO-F411RE for latency with an FPU).
 
 ## Model
 
-Each channel is forecast with the same weights.
-
-```
-normalization -> band filters: Conv_k | Conv_5 | AvgPool_4 + Interp_L
-              -> frequency gate (band weights from the input spectrum) -> weighted band sum
-              -> residual MLP -> sparse forecasting head -> denormalization
-```
-
-Training loss = MSE + a band-separation term. The sparse forecasting head follows SparseTSF.
+Each channel is forecast with the same weights (figure above). Training loss = MSE + a band-separation term. The sparse forecasting head follows SparseTSF.
 Code: `baselines/FEATHer/`, configuration: `configs/FEATHer.yaml`.
 
 ## Repository
