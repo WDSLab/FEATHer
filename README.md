@@ -26,6 +26,11 @@ and forecast with a SparseTSF-style head. v2 changes the following parts of v1.
 | Evaluation | standard benchmarks, sensor and energy data | industrial datasets and benchmarks, size budgets, measurements on microcontrollers |
 
 <p align="center">
+  <img src="v1/assets/overallframework.jpeg" alt="FEATHer (v1) overall framework" width="100%"/>
+</p>
+<p align="center">Overall framework of FEATHer (v1).</p>
+
+<p align="center">
   <img src="v2/assets/overallframework.svg" alt="FEATHer v2 overall framework" width="100%"/>
 </p>
 <p align="center">Overall framework of FEATHer v2.</p>
