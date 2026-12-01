@@ -117,4 +117,6 @@ Port names `<m>`: `feather`, `stsf`, `stsf_mlp`, `mixlinear`, `fits`, `cmos`, `t
 
 ## License
 
-MIT (`LICENSE`). The compared models under `baselines/<Name>/<Name>-main/` keep their own licenses.
+MIT (`LICENSE` at the repository top). The compared models under `baselines/<Name>/<Name>-main/` keep their own
+licenses. `deployment/board/src/mcu_pocket.c` and `mcu_pocket.h` adapt pocketfft and follow its BSD-3-Clause license
+(`deployment/board/src/LICENSE_pocketfft.md`).
