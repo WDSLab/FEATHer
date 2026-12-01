@@ -34,7 +34,7 @@ import sys
 import numpy as np
 import pandas as pd
 
-DATA = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data")
+DATA = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "data")
 
 
 def _w(df, name, mask=None):

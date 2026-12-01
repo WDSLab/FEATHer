@@ -217,7 +217,7 @@ def train(args):
 def parse_args(argv=None):
     p = argparse.ArgumentParser(description="Forecasting worker (one model x dataset x pred_len)")
     # data and run
-    p.add_argument("--root_path", default="data/")
+    p.add_argument("--root_path", default="../data/")   # data/ is shared by all versions, at the repository top
     p.add_argument("--data", required=True)
     p.add_argument("--features", default="M")
     p.add_argument("--model", default="FEATHer", choices=list_models())
