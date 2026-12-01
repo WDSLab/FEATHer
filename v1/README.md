@@ -1,6 +1,6 @@
-# FEATHer v1
+# FEATHer
 
-FEATHer v1 is an ultra-lightweight model for long-horizon (H = 96 to 720) multivariate forecasting under parameter
+FEATHer is an ultra-lightweight model for long-horizon (H = 96 to 720) multivariate forecasting under parameter
 budgets of a few thousand weights or fewer. This repository holds the model as submitted to IEEE TPAMI and the code
 that runs the three compared models added in the revision (TimeMixer, MDMLP-EIA, DiPE-Linear) under the procedure of
 the submitted results.

@@ -1,7 +1,8 @@
 # FEATHer
 
-FEATHer is a family of lightweight models for long-horizon multivariate time series forecasting under tight memory
-budgets. Each version has its own folder, paper, and instructions.
+FEATHer is a lightweight model for long-horizon multivariate time series forecasting under tight memory budgets.
+The first model is kept in `v1/`; later versions (v2, ...) develop it further. Each version has its own folder,
+paper, and instructions.
 
 | Version | Folder | Paper | Scope |
 |---|---|---|---|
@@ -33,7 +34,7 @@ and forecast with a SparseTSF-style head. v2 changes the following parts of v1.
 
 ```
 data/    datasets shared by all versions (not tracked by git)
-v1/      FEATHer v1: model, compared models, training
+v1/      FEATHer (the first model): model, compared models, training
 v2/      FEATHer v2: model, compared models, training, C ports, and board tools
 LICENSE
 ```
