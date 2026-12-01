@@ -34,12 +34,17 @@ pip install -r requirements.txt
 bash setup_baselines.sh
 ```
 
-Then place the datasets in `data/` and follow [`v2/README.md`](v2/README.md).
+Then place the datasets that v2 uses in `data/` and follow [`v2/README.md`](v2/README.md).
 
 ## Data
 
-All versions read datasets from `data/` at the repository top (not tracked by git).
-See the README of each version for the datasets it uses and how to prepare them.
+All versions read datasets from `data/` at the repository top (not tracked by git). The versions use different
+datasets; the README of each version describes how to prepare them.
+
+| Version | Folders in `data/` | Downloaded on first use |
+|---|---|---|
+| v1 | to be added | to be added |
+| v2 | `Steel/`, `WindSCADA/`, `BlastFurnace/`, `MetroPT3/`, `N2O/`, `EWELD/` | ETTh1, ETTh2, ETTm1, ETTm2, Weather (by `darts`) |
 
 ## License
 
