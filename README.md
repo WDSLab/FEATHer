@@ -5,15 +5,10 @@ budgets. Each version has its own folder, paper, and instructions.
 
 | Version | Folder | Paper | Scope |
 |---|---|---|---|
-| v1 | `v1/` (to be added) | Preprint: [arXiv:2601.11350](https://arxiv.org/abs/2601.11350) | The first FEATHer model, evaluated on standard benchmarks |
+| v1 | `v1/` (to be added) | Preprint: *FEATHer: Fourier-Efficient Adaptive Temporal Hierarchy Forecaster for Time-Series Forecasting*, [arXiv:2601.11350](https://arxiv.org/abs/2601.11350) | The first FEATHer model, evaluated on standard benchmarks |
 | v2 | [`v2/`](v2/) | *FEATHer: Lightweight long-horizon forecasting on microcontrollers for manufacturing systems* (in preparation) | Forecasting on a microcontroller: six industrial datasets, size-budgeted comparison with lightweight models, C ports measured on STM32 boards |
 
 Author: Jaehoon Lee ([@ijaehun](https://github.com/ijaehun)) · questions via GitHub Issues
-
-<p align="center">
-  <img src="v2/assets/overallframework.svg" alt="FEATHer v2 overall framework" width="100%"/>
-</p>
-<p align="center">Overall framework of FEATHer v2.</p>
 
 ## Version history
 
@@ -28,6 +23,11 @@ and forecast with a SparseTSF-style head. v2 changes the following parts of v1.
 | Gate | amplitude spectrum -> Conv -> average -> softmax | energy share of equal-width frequency slices (log) -> Linear -> softmax, starting from equal weights |
 | Channels | separate filter weights for each channel | the same weights for every channel |
 | Evaluation | standard benchmarks | industrial datasets and benchmarks, size budgets, measurements on microcontrollers |
+
+<p align="center">
+  <img src="v2/assets/overallframework.svg" alt="FEATHer v2 overall framework" width="100%"/>
+</p>
+<p align="center">Overall framework of FEATHer v2.</p>
 
 ## Repository
 
