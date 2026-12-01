@@ -1,6 +1,6 @@
 """Datasets of the paper: where each one is read from, and the PyTorch loaders built on it.
 
-LTSF-8 come from darts (Electricity from data/electricity.csv); the six industrial sets from data/<name>/data.csv
+The LTSF benchmarks come from darts (Traffic and Electricity are listed but not used in the paper); the six industrial sets from data/<name>/data.csv
 (written by utils/prep_manufacturing.py, with an optional mask.csv of observed cells).
 """
 import os

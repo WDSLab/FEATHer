@@ -5,7 +5,7 @@ budgets. Each version has its own folder, paper, and instructions.
 
 | Version | Folder | Paper | Scope |
 |---|---|---|---|
-| v1 | [`v1/`](v1/) | Preprint: *FEATHer: Fourier-Efficient Adaptive Temporal Hierarchy Forecaster for Time-Series Forecasting*, [arXiv:2601.11350](https://arxiv.org/abs/2601.11350) | The first FEATHer model, evaluated on standard benchmarks |
+| v1 | [`v1/`](v1/) | Preprint: *FEATHer: Fourier-Efficient Adaptive Temporal Hierarchy Forecaster for Time-Series Forecasting*, [arXiv:2601.11350](https://arxiv.org/abs/2601.11350) | The first FEATHer model, evaluated on standard benchmarks and sensor and energy data |
 | v2 | [`v2/`](v2/) | *FEATHer: Lightweight long-horizon forecasting on microcontrollers for manufacturing systems* (in preparation) | Forecasting on a microcontroller: six industrial datasets, size-budgeted comparison with lightweight models, C ports measured on STM32 boards |
 
 Author: Jaehoon Lee ([@ijaehun](https://github.com/ijaehun)) · questions via GitHub Issues
@@ -18,11 +18,11 @@ and forecast with a SparseTSF-style head. v2 changes the following parts of v1.
 | Part | v1 | v2 |
 |---|---|---|
 | Input projection | Linear layer over channels | removed |
-| Bands | 2 to 4 (POINT filter of size 1, optional HIGH band) | 1 to 3 (POINT filter of size 3, no HIGH band) |
+| Bands | 2 to 4 (POINT filter of size 1, optional HIGH band) | 1 to 3 (POINT filter of tuned size, default 3, no HIGH band) |
 | Temporal mixing | a shared temporal kernel applied to each band | removed; a residual MLP after the band sum |
-| Gate | amplitude spectrum -> Conv -> average -> softmax | energy share of equal-width frequency slices (log) -> Linear -> softmax, starting from equal weights |
+| Gate | amplitude spectrum -> channel mean -> Conv -> average -> softmax | energy share of equal-width frequency slices (log) -> Linear -> softmax, starting from equal weights |
 | Channels | separate filter weights for each channel | the same weights for every channel |
-| Evaluation | standard benchmarks | industrial datasets and benchmarks, size budgets, measurements on microcontrollers |
+| Evaluation | standard benchmarks, sensor and energy data | industrial datasets and benchmarks, size budgets, measurements on microcontrollers |
 
 <p align="center">
   <img src="v2/assets/overallframework.svg" alt="FEATHer v2 overall framework" width="100%"/>
