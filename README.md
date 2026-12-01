@@ -6,7 +6,7 @@ Each version has its own folder, paper, and instructions.
 | Version | Folder | Paper |
 |---|---|---|
 | v1 | `v1/` (to be added) | Preprint: [arXiv:2601.11350](https://arxiv.org/abs/2601.11350) |
-| v2 | [`v2/`](v2/) | *FEATHer: Lightweight long-horizon forecasting on microcontrollers for manufacturing systems* (under review) |
+| v2 | [`v2/`](v2/) | *FEATHer: Lightweight long-horizon forecasting on microcontrollers for manufacturing systems* (in preparation) |
 
 Author: Jaehoon Lee ([@ijaehun](https://github.com/ijaehun)) · questions via GitHub Issues
 

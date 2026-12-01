@@ -3,7 +3,7 @@
 Official code of **FEATHer v2**, a lightweight model for long-horizon multivariate forecasting that runs on a
 microcontroller (MCU) next to the machine.
 
-> Paper: *FEATHer: Lightweight long-horizon forecasting on microcontrollers for manufacturing systems* (under review).
+> Paper: *FEATHer: Lightweight long-horizon forecasting on microcontrollers for manufacturing systems* (in preparation).
 >
 > Author: Jaehoon Lee ([@ijaehun](https://github.com/ijaehun)) · questions via GitHub Issues
 
