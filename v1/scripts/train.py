@@ -3,7 +3,7 @@
 
 TPAMI procedure: the data code of the submitted results (utils/, Traffic first 162 channels, Weather months
 0-4 / 8-9 / 11-13),
-L = 96, batch 32, Adam, 50 epochs, MSE loss, test after every epoch, best MSE and best MAE over epochs kept
+L = 96, batch 32, Adam, 50 epochs, MSE loss, test after every epoch, best MSE, best MAE and best COR over epochs kept
 separately, no validation, no early stopping, no gradient clipping. 3 runs per cell.
 Model settings: the official row for the dataset, else the model's ETTh1 row; lr schedule = the official one.
 
@@ -31,8 +31,31 @@ OLD_NAME = {"Solar": "nrel"}
 HS = {"SML": [24, 48, 96, 192]}                    # old train.py s_pred_lst
 RUNS = [2025, 2026, 2027]
 EPOCHS, BATCH, SEQ_LEN = 50, 32, 96
-FIELDS = ["model", "data", "H", "seed", "MSE", "MAE", "best_epoch_mse", "best_epoch_mae", "settings", "params", "host",
-          "time"]
+FIELDS = ["model", "data", "H", "seed", "MSE", "MAE", "COR", "best_epoch_mse", "best_epoch_mae", "best_epoch_cor",
+          "settings", "params", "host", "time"]
+
+
+def corr_mean(pred, true, chunk=256):
+    """COR of the TPAMI tables = utils/metrics.py corr_mean of the old code: Pearson r over time of every (window,
+    channel) pair (sample std, n - 1), then the mean over all pairs with a finite r.  Here in chunks of windows."""
+    total, count = 0.0, 0
+    for a in range(0, len(pred), chunk):
+        x, y = pred[a:a + chunk].astype(np.float64), true[a:a + chunk].astype(np.float64)
+        m = np.isfinite(x) & np.isfinite(y)
+        cnt = m.sum(axis=1)
+        valid = cnt >= 2
+        x_mean = np.divide((x * m).sum(axis=1), cnt, where=valid)[:, None, :]
+        y_mean = np.divide((y * m).sum(axis=1), cnt, where=valid)[:, None, :]
+        xc = np.where(m, x - x_mean, 0.0)
+        yc = np.where(m, y - y_mean, 0.0)
+        denom = np.maximum(cnt - 1, 1)
+        sx = np.sqrt(np.divide((xc ** 2).sum(axis=1), denom))
+        sy = np.sqrt(np.divide((yc ** 2).sum(axis=1), denom))
+        cov = np.divide((xc * yc).sum(axis=1), denom)
+        ok = valid & (sx * sy > 0)
+        r = cov[ok] / (sx * sy)[ok]
+        total, count = total + float(np.nansum(r)), count + int(np.isfinite(r).sum())
+    return total / count if count else float("nan")
 
 
 def settings(model, data, H):
@@ -82,7 +105,7 @@ def run_one(model_name, data, H, seed, device, root_path):
 
     optimizer = torch.optim.Adam(model.parameters(), lr=lr)
     batch_step, epoch_step = lr_schedule(model_name, optimizer, lr, len(loader["train"]))
-    best = {"MSE": (np.inf, -1), "MAE": (np.inf, -1)}
+    best = {"MSE": (np.inf, -1), "MAE": (np.inf, -1), "COR": (-np.inf, -1)}
     for epoch in range(EPOCHS):
         if epoch_hook is not None:
             epoch_hook(epoch)
@@ -108,16 +131,18 @@ def run_one(model_name, data, H, seed, device, root_path):
                 preds.append(forward(x, x_mark.float().to(device))[:, -H:].cpu().numpy())
                 trues.append(y[:, -H:, :n_features].numpy())
         p, t = np.concatenate(preds), np.concatenate(trues)
-        mse, mae = float(np.mean((t - p) ** 2)), float(np.mean(np.abs(t - p)))
+        mse, mae, cor = float(np.mean((t - p) ** 2)), float(np.mean(np.abs(t - p))), corr_mean(p, t)
         for name, v in (("MSE", mse), ("MAE", mae)):
             if v < best[name][0]:
                 best[name] = (v, epoch)
+        if cor > best["COR"][0]:                                           # COR: higher is better
+            best["COR"] = (cor, epoch)
         print(f"  {model_name} {data} H{H} s{seed} ep {epoch + 1}/{EPOCHS} | test MSE {mse:.4f}"
-              f" | best {best['MSE'][0]:.4f} / {best['MAE'][0]:.4f}", flush=True)
+              f" | best {best['MSE'][0]:.4f} / {best['MAE'][0]:.4f} / {best['COR'][0]:.4f}", flush=True)
 
     return {"model": model_name, "data": data, "H": H, "seed": seed,
-            "MSE": round(best["MSE"][0], 6), "MAE": round(best["MAE"][0], 6),
-            "best_epoch_mse": best["MSE"][1], "best_epoch_mae": best["MAE"][1],
+            "MSE": round(best["MSE"][0], 6), "MAE": round(best["MAE"][0], 6), "COR": round(best["COR"][0], 6),
+            "best_epoch_mse": best["MSE"][1], "best_epoch_mae": best["MAE"][1], "best_epoch_cor": best["COR"][1],
             "settings": ";".join([f"lr={lr}"] + [f"{k}={v}" for k, v in sorted(overrides.items())]),
             "params": sum(q.numel() for q in model.parameters()), "host": socket.gethostname().split(".")[0],
             "time": datetime.now().strftime("%Y%m%d_%H%M%S")}
