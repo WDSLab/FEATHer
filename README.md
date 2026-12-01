@@ -5,7 +5,7 @@ budgets. Each version has its own folder, paper, and instructions.
 
 | Version | Folder | Paper | Scope |
 |---|---|---|---|
-| v1 | `v1/` (to be added) | Preprint: [arXiv:2601.11350](https://arxiv.org/abs/2601.11350) | The first FEATHer model |
+| v1 | `v1/` (to be added) | Preprint: [arXiv:2601.11350](https://arxiv.org/abs/2601.11350) | The first FEATHer model, evaluated on standard benchmarks |
 | v2 | [`v2/`](v2/) | *FEATHer: Lightweight long-horizon forecasting on microcontrollers for manufacturing systems* (in preparation) | Forecasting on a microcontroller: six industrial datasets, size-budgeted comparison with lightweight models, C ports measured on STM32 boards |
 
 Author: Jaehoon Lee ([@ijaehun](https://github.com/ijaehun)) · questions via GitHub Issues
@@ -14,6 +14,20 @@ Author: Jaehoon Lee ([@ijaehun](https://github.com/ijaehun)) · questions via Gi
   <img src="v2/assets/overallframework.svg" alt="FEATHer v2 overall framework" width="100%"/>
 </p>
 <p align="center">Overall framework of FEATHer v2.</p>
+
+## Version history
+
+Both versions split the input into frequency bands, weight the bands with a gate computed from the input spectrum,
+and forecast with a SparseTSF-style head. v2 changes the following parts of v1.
+
+| Part | v1 | v2 |
+|---|---|---|
+| Input projection | Linear layer over channels | removed |
+| Bands | 2 to 4 (POINT filter of size 1, optional HIGH band) | 1 to 3 (POINT filter of size 3, no HIGH band) |
+| Temporal mixing | a shared temporal kernel applied to each band | removed; a residual MLP after the band sum |
+| Gate | amplitude spectrum -> Conv -> average -> softmax | energy share of equal-width frequency slices (log) -> Linear -> softmax, starting from equal weights |
+| Channels | separate filter weights for each channel | the same weights for every channel |
+| Evaluation | standard benchmarks | industrial datasets and benchmarks, size budgets, measurements on microcontrollers |
 
 ## Repository
 
@@ -24,27 +38,30 @@ v2/      FEATHer v2: model, compared models, training, C ports, and board tools
 LICENSE
 ```
 
+## Data
+
+All versions read datasets from `data/` at the repository top (not tracked by git). Datasets are listed in the order
+the versions added them; prepare only those of the version you run. The README of each version describes how.
+
+| Datasets | Added in | Used by | How to get |
+|---|---|---|---|
+| ETTh1, ETTh2, Weather | v1 | v1, v2 | downloaded by `darts` on first use |
+| Traffic | v1 | v1 | downloaded by `darts` on first use |
+| AirQuality, SML, Solar, Electricity | v1 | v1 | files in `data/` (see the v1 README) |
+| ETTm1, ETTm2 | v2 | v2 | downloaded by `darts` on first use |
+| Steel, WindSCADA, BlastFurnace, MetroPT3, N2O, EWELD | v2 | v2 | files in `data/<name>/` (see [`v2/README.md`](v2/README.md)) |
+
 ## Quick start
 
 ```bash
 git clone https://github.com/WDSLab/FEATHer.git
-cd FEATHer/v2
+cd FEATHer/v2          # the version you run
 # PyTorch for your CUDA version first: https://pytorch.org/get-started/locally/
 pip install -r requirements.txt
 bash setup_baselines.sh
 ```
 
-Then place the datasets that v2 uses in `data/` and follow [`v2/README.md`](v2/README.md).
-
-## Data
-
-All versions read datasets from `data/` at the repository top (not tracked by git). The versions use different
-datasets; the README of each version describes how to prepare them.
-
-| Version | Folders in `data/` | Downloaded on first use |
-|---|---|---|
-| v1 | to be added | to be added |
-| v2 | `Steel/`, `WindSCADA/`, `BlastFurnace/`, `MetroPT3/`, `N2O/`, `EWELD/` | ETTh1, ETTh2, ETTm1, ETTm2, Weather (by `darts`) |
+Then place the datasets that this version uses (table above) in `data/` and follow the README of the version.
 
 ## License
 
