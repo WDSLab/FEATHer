@@ -64,8 +64,7 @@ Datasets are read from `data/` in this folder, or from `../data/` when it does n
 | Long-term forecasting benchmarks (5) | ETTh1, ETTh2, Weather, Traffic (first 162 channels), Electricity | ETT, Weather and Traffic downloaded by `darts` on first use; Electricity from `electricity.csv` |
 | Sensor and energy data (3) | AirQuality (7 channels, hourly), SML (17 channels, 15-min), Solar (137 channels, hourly) | `<name>/data.csv`: UCI Air Quality, UCI SML2010 without its three enthalpy columns, NREL solar power of 2020 |
 
-ETTh1 and ETTh2 are split 12 / 4 / 4 months, Weather months 0-4 / 8-9 / 11-13 (train / validation / test, `utils/data_loader.py`), the others
-70 / 10 / 20 % in time order; each channel is standardised with the statistics of its training split. Solar here is an
+ETTh1 and ETTh2 are split 12 / 4 / 4 months, the others 70 / 10 / 20 % in time order (`utils/data_loader.py`); each channel is standardised with the statistics of its training split. Solar here is an
 hourly NREL series, not the 10-minute Solar-Energy set of LSTNet.
 
 ## Experiments

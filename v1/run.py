@@ -28,7 +28,7 @@ BIG_FIRST = ["Electricity", "Traffic", "Weather", "Solar", "SML", "AirQuality", 
 
 
 def plan(models, datas):
-    return [(m, d, h, s) for m in models for d in datas
+    return [(m, d, h, s) for d in datas for m in T.models_for(d) if m in models
             for h in T.HS.get(d, [96, 192, 336, 720]) for s in T.RUNS]
 
 
@@ -44,7 +44,7 @@ def done_runs():
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--models", default=",".join(T.MODELS))
+    ap.add_argument("--models", default=",".join(T.RERUN["Weather"] + T.MODELS))
     ap.add_argument("--data", default=",".join(T.DATA))
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--limit", type=int, default=0, help="run only the first N worker invocations (testing)")

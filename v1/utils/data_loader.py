@@ -248,9 +248,6 @@ class Dataset_Custom(Dataset):
         if self.data_name == 'PM':
             border1s = [0, 4 * 30 * 24 * 4 - self.seq_len, 6 * 30 * 24 * 4 + 2 * 30 * 24 * 4 - self.seq_len]
             border2s = [4 * 30 * 24 * 4, 4 * 30 * 24 * 4 + 1 * 30 * 24 * 4, 6 * 30 * 24 * 4 + 4 * 30 * 24 * 4]
-        elif self.data_name == 'Weather':
-            border1s = [0, 8 * 30 * 24 * 6 - self.seq_len, 10 * 30 * 24 * 6 + 1 * 30 * 24 * 6 - self.seq_len]
-            border2s = [4 * 30 * 24 * 6, 8 * 30 * 24 * 6 + 1 * 30 * 24 * 6, 10 * 30 * 24 * 6 + 3 * 30 * 24 * 6]
         elif self.data_name == 'PEMS_BAY':
             border1s = [12*24*14, 12*24*59 - self.seq_len, 12*24*120 - self.seq_len]
             border2s = [12*24*58, 12*24*73, 12*24*134]
@@ -271,6 +268,7 @@ class Dataset_Custom(Dataset):
             border1 = (border2 - self.seq_len) * self.starting_percent // 100
             border2 = (border2 - self.seq_len) * (self.starting_percent+self.percent) // 100 + self.seq_len
         print("Current border1, border2 is:", border1, border2)
+        self.border1 = border1      # v1: first row of the split in the whole series (TQNet cycle index)
 
         if self.features == 'M' or self.features == 'MS':
             cols_data = self.df_raw.columns[1:]
