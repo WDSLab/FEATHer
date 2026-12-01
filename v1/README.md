@@ -10,6 +10,11 @@ the submitted results.
 >
 > Author: Jaehoon Lee ([@ijaehun](https://github.com/ijaehun)) · questions via GitHub Issues
 
+<p align="center">
+  <img src="assets/overallframework.jpeg" alt="FEATHer overall framework" width="100%"/>
+</p>
+<p align="center">Overall framework of FEATHer.</p>
+
 ## Model
 
 ```
@@ -25,6 +30,7 @@ RevIN -> input projection (D -> D)
 ## Repository
 
 ```
+assets/                 figure of this README
 run.py                  single entry point: plans and runs only the missing runs on GPUs (--check shows the plan)
 baselines/FEATHer/      the model
 baselines/<Name>/       wrappers of the compared models (official code cloned by setup_baselines.sh)
