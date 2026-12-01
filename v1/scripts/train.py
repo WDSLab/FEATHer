@@ -7,8 +7,7 @@ L = 96, batch 32, Adam, 50 epochs, MSE loss, test after every epoch, best MSE, b
 separately, no validation, no early stopping, no gradient clipping. 3 runs per cell.
 Baselines: the official row for the dataset, else the model's ETTh1 row; lr schedule = the official one; MSE loss.
 FEATHer (Weather only): the training of the search that produced the TPAMI numbers (old scripts/train_hparam_search.py:
-L1 loss, Adam 5e-3, cosine, AMP, clip 1.0) with its chosen settings (WDSLab/05. 실험/FEATHer/results/20260718/
-hparam_results/hparam_analysis/best_configs.csv, equal to the TPAMI table).
+L1 loss, Adam 5e-3, cosine, AMP, clip 1.0) with the settings it chose (FEATHER below).
 
     python scripts/train.py --models TimeMixer --gpu 0      (normally called by run.py)
 """
