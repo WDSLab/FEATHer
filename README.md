@@ -5,7 +5,7 @@ budgets. Each version has its own folder, paper, and instructions.
 
 | Version | Folder | Paper | Scope |
 |---|---|---|---|
-| v1 | `v1/` (to be added) | Preprint: *FEATHer: Fourier-Efficient Adaptive Temporal Hierarchy Forecaster for Time-Series Forecasting*, [arXiv:2601.11350](https://arxiv.org/abs/2601.11350) | The first FEATHer model, evaluated on standard benchmarks |
+| v1 | [`v1/`](v1/) | Preprint: *FEATHer: Fourier-Efficient Adaptive Temporal Hierarchy Forecaster for Time-Series Forecasting*, [arXiv:2601.11350](https://arxiv.org/abs/2601.11350) | The first FEATHer model, evaluated on standard benchmarks |
 | v2 | [`v2/`](v2/) | *FEATHer: Lightweight long-horizon forecasting on microcontrollers for manufacturing systems* (in preparation) | Forecasting on a microcontroller: six industrial datasets, size-budgeted comparison with lightweight models, C ports measured on STM32 boards |
 
 Author: Jaehoon Lee ([@ijaehun](https://github.com/ijaehun)) · questions via GitHub Issues
@@ -33,7 +33,7 @@ and forecast with a SparseTSF-style head. v2 changes the following parts of v1.
 
 ```
 data/    datasets shared by all versions (not tracked by git)
-v1/      FEATHer v1 (to be added)
+v1/      FEATHer v1: model, compared models, training
 v2/      FEATHer v2: model, compared models, training, C ports, and board tools
 LICENSE
 ```
@@ -47,7 +47,7 @@ the versions added them; prepare only those of the version you run. The README o
 |---|---|---|---|
 | ETTh1, ETTh2, Weather | v1 | v1, v2 | downloaded by `darts` on first use |
 | Traffic | v1 | v1 | downloaded by `darts` on first use |
-| AirQuality, SML, Solar, Electricity | v1 | v1 | files in `data/` (see the v1 README) |
+| AirQuality, SML, Solar, Electricity | v1 | v1 | files in `data/` (see [`v1/README.md`](v1/README.md)) |
 | ETTm1, ETTm2 | v2 | v2 | downloaded by `darts` on first use |
 | Steel, WindSCADA, BlastFurnace, MetroPT3, N2O, EWELD | v2 | v2 | files in `data/<name>/` (see [`v2/README.md`](v2/README.md)) |
 

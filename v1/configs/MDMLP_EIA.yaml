@@ -1,0 +1,7 @@
+# MDMLP-EIA (AAAI'26) - zh1985csuccsu/MDMLP-EIA run.py defaults
+# Values = exactly what the experiments use (L = 96).  Key "<dataset>@<H>" = only for that horizon,
+# merged on top of "<dataset>".  Change a value in place, never by adding a second entry.
+
+# default = the official run script's argparse defaults (also the wrapper's defaults); each dataset row = every
+# value its official script passes.
+default: {lr: 0.0001, loss: mse}
