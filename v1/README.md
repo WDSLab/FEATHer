@@ -62,15 +62,15 @@ Datasets are read from `data/` in this folder, or from `../data/` when it does n
 
 | Group | Datasets | Source |
 |---|---|---|
-| Long-term forecasting benchmarks (5) | ETTh1, ETTh2, Weather, Traffic (first 162 channels), Electricity | ETT, Weather and Traffic downloaded by `darts` on first use; Electricity from `electricity.csv` |
-| Sensor and energy data (3) | AirQuality (7 channels, hourly), SML (17 channels, 15-min), Solar (137 channels, hourly) | `<name>/data.csv`: UCI Air Quality, UCI SML2010 without its three enthalpy columns, NREL solar power of 2020 |
+| Long-term forecasting benchmarks (5) | ETTh1, ETTh2, Weather, Traffic (862 channels), Electricity | ETT, Weather and Traffic downloaded by `darts` on first use; Electricity from `electricity.csv` (LSTNet `electricity.txt.gz` values, hourly from 2012-01-01) |
+| Sensor and energy data (3) | AirQuality (7 channels, hourly), SML (18 channels, 15-min), Solar (137 channels, 10-min) | `<name>/data.csv`: UCI Air Quality, UCI SML2010 without its day-of-week and three all-zero enthalpy columns, LSTNet Solar-Energy (`solar_AL.txt.gz`) with a 10-minute date column from 2006-01-01 |
 
-ETTh1 and ETTh2 are split 12 / 4 / 4 months, the others 70 / 10 / 20 % in time order (`utils/data_loader.py`); each channel is standardised with the statistics of its training split. Solar here is an
-hourly NREL series, not the 10-minute Solar-Energy set of LSTNet.
+ETTh1 and ETTh2 are split 12 / 4 / 4 months, the others 70 / 10 / 20 % in time order (`utils/data_loader.py`); each channel is standardised with the statistics of its training split. AirQuality's missing values (-200) are filled by linear interpolation, and its validation and test errors use
+the measured values only (`<name>/observed.csv`).
 
 ## Experiments
 
-Input length 96, horizons 96 / 192 / 336 / 720 (SML 24 / 48 / 96 / 192), batch 32, Adam, 50 epochs, no early
+Input length 96, horizons 96 / 192 / 336 / 720 (SML 24 / 48 / 96 / 192), batch 32, Adam (MDMLP-EIA: AdamW, as in its code), 50 epochs, no early
 stopping. The validation and the test splits are evaluated after every epoch; the reported numbers are the test MSE,
 MAE and COR of the epoch with the lowest validation MSE. Each compared model uses its official setting and
 learning-rate schedule for the dataset where one exists, else its ETTh1 setting (MDMLP-EIA, with no official rows: its

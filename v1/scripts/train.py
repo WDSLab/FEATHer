@@ -166,6 +166,9 @@ def run_one(model_name, data, H, seed, device, root_path):
     ds = data_factory.data_provider(root_path, old, "M", BATCH, SEQ_LEN, SEQ_LEN, H, "val")[0]
     loader["val"] = torch.utils.data.DataLoader(WithRows(ds), batch_size=BATCH, shuffle=False, num_workers=0,
                                                 generator=torch.Generator())
+    # AirQuality: missing cells are filled by interpolation; validation and test errors use the measured cells only
+    observed = (pd.read_csv(os.path.join(root_path, "AirQuality", "observed.csv"))[list(ds.df_raw.columns[1:])]
+                .values.astype(bool) if data == "AirQuality" else None)
 
     lr, overrides = settings(model_name, data, H)
     overrides.pop("loss", None)                # the compared models' official loss is set by their wrappers
@@ -191,13 +194,17 @@ def run_one(model_name, data, H, seed, device, root_path):
     val_mse, at_val = np.inf, (np.nan, np.nan, np.nan, -1)
 
     def predict(split):
-        preds, trues = [], []
+        preds, trues, starts = [], [], []
         with torch.no_grad():
             for x, y, x_mark, _, rows in loader[split]:
                 x = x.float().to(device)[:, :, :n_features]
                 preds.append(forward(x, x_mark.float().to(device), rows)[:, -H:].float().cpu().numpy())
                 trues.append(y[:, -H:, :n_features].numpy())
-        return np.concatenate(preds), np.concatenate(trues)
+                starts.append(rows.numpy())
+        p, t = np.concatenate(preds), np.concatenate(trues)
+        if observed is not None:
+            t = np.where(observed[np.concatenate(starts)[:, None] + SEQ_LEN + np.arange(H)], t, np.nan)
+        return p, t
     for epoch in range(EPOCHS):
         if epoch_hook is not None:
             epoch_hook(epoch)
@@ -227,9 +234,9 @@ def run_one(model_name, data, H, seed, device, root_path):
 
         model.eval()
         p, t = predict("val")
-        v = float(np.mean((t - p) ** 2))
+        v = float(np.nanmean((t - p) ** 2))
         p, t = predict("test")
-        mse, mae, cor = float(np.mean((t - p) ** 2)), float(np.mean(np.abs(t - p))), corr_mean(p, t)
+        mse, mae, cor = float(np.nanmean((t - p) ** 2)), float(np.nanmean(np.abs(t - p))), corr_mean(p, t)
         if v < val_mse:                                                   # the epoch with the best validation MSE
             val_mse, at_val = v, (mse, mae, cor, epoch)
         print(f"  {model_name} {data} H{H} s{seed} ep {epoch + 1}/{EPOCHS} | val MSE {v:.4f} | test MSE {mse:.4f}"

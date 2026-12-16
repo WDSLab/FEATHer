@@ -17,3 +17,4 @@ datasets:
   Weather: {sparsetsf_period_len: 4, sparsetsf_d_model: 128, lr: 0.00625}
   Electricity: {sparsetsf_period_len: 24, sparsetsf_d_model: 128, lr: 0.02}
   Traffic: {sparsetsf_period_len: 24, sparsetsf_d_model: 512, lr: 0.01}
+  Solar: {sparsetsf_period_len: 4, sparsetsf_d_model: 512, lr: 0.01}

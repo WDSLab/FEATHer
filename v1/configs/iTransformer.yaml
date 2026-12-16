@@ -18,3 +18,4 @@ datasets:
   Exchange: {itrans_d_model: 128, itrans_d_ff: 128, itrans_e_layers: 2, lr: 0.0001}
   Electricity: {itrans_d_model: 512, itrans_d_ff: 512, itrans_e_layers: 3, lr: 0.0005}
   Traffic: {itrans_d_model: 512, itrans_d_ff: 512, itrans_e_layers: 4, lr: 0.001}
+  Solar: {itrans_d_model: 512, itrans_d_ff: 512, itrans_e_layers: 2, lr: 0.0005}

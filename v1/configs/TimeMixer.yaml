@@ -15,3 +15,4 @@ datasets:
   Weather: {tm_d_model: 16, tm_d_ff: 32, tm_e_layers: 3, lr: 0.01, tm_down_sampling_layers: 3, tm_down_sampling_window: 2}
   Electricity: {tm_d_model: 16, tm_d_ff: 32, tm_e_layers: 3, lr: 0.01, tm_down_sampling_layers: 3, tm_down_sampling_window: 2}
   Traffic: {tm_d_model: 32, tm_d_ff: 64, tm_e_layers: 3, lr: 0.01, tm_down_sampling_layers: 3, tm_down_sampling_window: 2}
+  Solar: {tm_d_model: 512, tm_d_ff: 2048, tm_e_layers: 3, lr: 0.001, tm_down_sampling_layers: 2, tm_down_sampling_window: 2, tm_channel_independence: 0}

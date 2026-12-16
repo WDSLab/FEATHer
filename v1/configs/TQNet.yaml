@@ -15,3 +15,4 @@ datasets:
   Weather: {tqnet_cycle: 144, tqnet_dropout: 0.5, lr: 0.001}
   Electricity: {tqnet_cycle: 168, lr: 0.003}
   Traffic: {tqnet_cycle: 168, lr: 0.003}
+  Solar: {tqnet_cycle: 144, lr: 0.003}
