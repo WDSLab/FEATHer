@@ -17,5 +17,3 @@ datasets:
   Weather: {sparsetsf_period_len: 4, sparsetsf_d_model: 128, lr: 0.00625}
   Electricity: {sparsetsf_period_len: 24, sparsetsf_d_model: 128, lr: 0.02}
   Traffic: {sparsetsf_period_len: 24, sparsetsf_d_model: 512, lr: 0.01}
-  # official solar.sh has period 4; period 24 is the size of the old Table 5 (4.64K), the model behind the manuscript's Solar row
-  Solar: {sparsetsf_period_len: 24, sparsetsf_d_model: 512, lr: 0.01}
