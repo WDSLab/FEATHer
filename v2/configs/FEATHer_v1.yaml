@@ -1,0 +1,22 @@
+# FEATHer v1 (arXiv 2601.11350) - the settings of the v1 experiments (../FEATHer-v1/scripts/train.py FEATHER):
+# one setting per horizon on every dataset, lr 0.005, RevIN on, L = 96.
+# Values = exactly what the experiments use.  Key "<dataset>@<H>" = only for that horizon, merged on top of "<dataset>".
+# Keys: v1_period = period of the sparse head | v1_kernel_size = width of the temporal kernel | v1_d_state = latent width of the temporal kernel | v1_num_bands = 2-4 bands
+
+default: {lr: 0.005, loss: mse}
+datasets:
+  # v1 experiments (the same on every LTSF dataset; ETTh1 stands for all)
+  ETTh1: {v1_period: 6, v1_kernel_size: 6, v1_d_state: 15, v1_num_bands: 4, v1_use_norm: true}
+  ETTh1@336: {v1_num_bands: 3}
+  ETTh1@720: {v1_d_state: 5}
+  ETTh2: {v1_period: 6}
+  ETTm1: {v1_period: 6}
+  ETTm2: {v1_period: 6}
+  Weather: {v1_period: 6}
+  # industrial: period-type keys only (FFT period <= 48 / daily cycle, EXPERIMENT_PROTOCOL.md §5)
+  Steel: {v1_period: 24}
+  WindSCADA: {v1_period: 48}
+  BlastFurnace: {v1_period: 48}
+  MetroPT3: {v1_period: 24}
+  N2O: {v1_period: 24}
+  EWELD: {v1_period: 24}

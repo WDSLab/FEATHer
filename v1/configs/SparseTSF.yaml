@@ -1,0 +1,21 @@
+# SparseTSF (ICML'24), MLP head - lss-1138/SparseTSF scripts/SparseTSF/mlp/<dataset>.sh
+# MLP, not linear: the manuscript's SparseTSF-MLP rows (accuracy and the old Table 5 sizes: ETTh1 1.18K, Weather 6.30K, Solar 4.64K).
+# Values = exactly what the experiments use (L = 96).  Key "<dataset>@<H>" = only for that horizon,
+# merged on top of "<dataset>".  Change a value in place, never by adding a second entry.
+# Keys: sparsetsf_period_len = segment length (the period; smaller = larger model), sparsetsf_d_model = MLP width
+
+# default = the official run script's argparse defaults (also the wrapper's defaults); each dataset row = every
+# value its official script passes.
+default: {lr: 0.0001, loss: mse, sparsetsf_model_type: mlp}
+datasets:
+  # LTSF (official scripts)
+  ETTh1: {sparsetsf_period_len: 24, sparsetsf_d_model: 128, lr: 0.002}
+  ETTh2: {sparsetsf_period_len: 24, sparsetsf_d_model: 128, lr: 0.001}
+  ETTm1: {sparsetsf_period_len: 4, sparsetsf_d_model: 128, lr: 0.001}
+  ETTm2: {sparsetsf_period_len: 4, sparsetsf_d_model: 128, lr: 0.001}
+  # official 0.05 is for batch 256; at our batch 32 all 12 runs collapsed (COR ~0) -> 0.05 x 32/256
+  Weather: {sparsetsf_period_len: 4, sparsetsf_d_model: 128, lr: 0.00625}
+  Electricity: {sparsetsf_period_len: 24, sparsetsf_d_model: 128, lr: 0.02}
+  Traffic: {sparsetsf_period_len: 24, sparsetsf_d_model: 512, lr: 0.01}
+  # official solar.sh has period 4; period 24 is the size of the old Table 5 (4.64K), the model behind the manuscript's Solar row
+  Solar: {sparsetsf_period_len: 24, sparsetsf_d_model: 512, lr: 0.01}

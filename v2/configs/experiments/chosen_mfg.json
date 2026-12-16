@@ -1,0 +1,10 @@
+{
+ "CMoS": "cand:Weather",
+ "FEATHer_v1": "cand:ETTh1",
+ "FITS": "cand:ETTm1",
+ "MixLinear": "cand:Traffic",
+ "PhaseFormer": "cand:Weather",
+ "SparseTSF": "cand:ETTh1",
+ "SparseTSF_MLP": "cand:Traffic",
+ "TimeBase": "cand:ETTm2"
+}
