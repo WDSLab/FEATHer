@@ -25,6 +25,8 @@ from utils.dispatch_queue import run_on_gpus           # noqa: E402
 
 RES = os.path.join(ROOT, "results")
 BIG_FIRST = ["Electricity", "Traffic", "Weather", "Solar", "SML", "AirQuality", "ETTh2", "ETTh1"]   # long jobs first
+# peak GPU memory of one run, GB (Traffic, 862 channels, H 720, measured 12-17); other models and datasets take less
+NEED_GB = {"TimeMixer": 34, "iTransformer": 11, "PatchTST": 10, "MDMLP_EIA": 7, "SparseTSF": 5}
 
 
 def plan(models, datas, seeds):       # model "search" = every run of T.search_for(data)
@@ -91,7 +93,8 @@ def main():
     if a.limit:
         jobs = jobs[:a.limit]
     print(f"\n>>> {len(jobs)} worker invocations -> {out}")
-    failed = run_on_gpus(jobs, a.ngpu, base_gpu=a.gpu, jobs_per_gpu=a.jobs_per_gpu)
+    failed = run_on_gpus(jobs, a.ngpu, base_gpu=a.gpu, jobs_per_gpu=a.jobs_per_gpu,
+                         need=lambda label: NEED_GB.get(label.split("/")[0].split(" ")[0], 2))
     if failed:
         print(f"[WARN] {len(failed)} invocation(s) failed; their runs stay missing - re-run to retry.")
 

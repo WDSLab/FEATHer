@@ -77,13 +77,13 @@ def data_provider(root_path, data, features, batch_size, seq_len, label_len, pre
         target = 'OT'
 
     elif data == 'Traffic':
-        df = TrafficDataset().load().to_dataframe().iloc[:, :162]
+        df = TrafficDataset().load().to_dataframe()          # all 862 sensors
         df.insert(0, 'date', df.index)
         df = df.dropna()
         df = df.reset_index(drop=True)
         freq = 'h'
         embed = 'timeF'
-        target = '161'
+        target = '861'
 
     elif data == 'PEMS_BAY':
         df = pd.read_csv(root_path + 'PEMS_BAY/pems_bay.csv', index_col=0)
@@ -355,7 +355,7 @@ def data_select(data, root_path):
         print(df.columns)
         print(f'freq: {freq} / embed: {embed}')
     elif data == 'Traffic':
-        df = TrafficDataset().load().to_dataframe().iloc[:, :162]
+        df = TrafficDataset().load().to_dataframe()          # all 862 sensors
         df.insert(0, 'date', df.index)
         df = df.dropna()
         df = df.reset_index(drop=True)

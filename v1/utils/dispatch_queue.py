@@ -10,10 +10,25 @@ import shlex
 import subprocess
 import sys
 import threading
+import time
 
 
-def run_on_gpus(jobs, ngpu, base_gpu=0, jobs_per_gpu=1):
+def free_gb(gpu):
+    """Free memory of a visible GPU (nvidia-smi counts every process on it), None if it cannot be read."""
+    vis = os.environ.get("CUDA_VISIBLE_DEVICES", "")
+    idx = vis.split(",")[gpu] if vis else str(gpu)
+    try:
+        out = subprocess.run(["nvidia-smi", "--query-gpu=memory.free", "--format=csv,noheader,nounits", "-i", idx],
+                             capture_output=True, text=True, timeout=30).stdout
+        return float(out.split()[0]) / 1024
+    except (OSError, ValueError, IndexError, subprocess.SubprocessError):
+        return None
+
+
+def run_on_gpus(jobs, ngpu, base_gpu=0, jobs_per_gpu=1, need=None, margin=8.0):
     """jobs = [(label, argv without --gpu)]; ngpu * jobs_per_gpu workers, worker i on GPU base_gpu + i % ngpu.
+    need(label) = GB a job takes: a worker starts it only when the GPU has that much free + margin, counting jobs
+    started in the last 3 minutes as not yet allocated.
     Returns the labels whose command failed (their cells stay missing, so a re-run retries exactly those).
     One Ctrl+C stops the queue and kills the running children."""
     q = queue.Queue()
@@ -22,6 +37,17 @@ def run_on_gpus(jobs, ngpu, base_gpu=0, jobs_per_gpu=1):
     failed, live = [], set()
     lock = threading.Lock()
     stop = threading.Event()
+    started = []                                       # (time, gpu, GB) of recent launches
+
+    def wait_for_memory(gpu, gb):
+        while not stop.is_set():
+            free = free_gb(gpu)
+            with lock:
+                pending = sum(g for t, u, g in started if u == gpu and time.time() - t < 180)
+                if free is None or free - pending >= gb + margin:
+                    started.append((time.time(), gpu, gb))
+                    return
+            time.sleep(30)
     n_workers = max(1, int(ngpu)) * max(1, int(jobs_per_gpu))
     omp = os.environ.get("FORCE_OMP", str(max(1, (os.cpu_count() or n_workers) // n_workers)))
     env = {**os.environ, "OMP_NUM_THREADS": omp, "MKL_NUM_THREADS": omp}
@@ -32,6 +58,8 @@ def run_on_gpus(jobs, ngpu, base_gpu=0, jobs_per_gpu=1):
                 label, cmd = q.get_nowait()
             except queue.Empty:
                 return
+            if need is not None:
+                wait_for_memory(gpu, need(label))
             cmd = list(cmd) + ["--gpu", str(gpu)]
             with lock:
                 print(f"\n>>> [gpu{gpu}] {label}\n  CMD: " + " ".join(shlex.quote(c) for c in cmd), flush=True)
