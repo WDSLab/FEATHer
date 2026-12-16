@@ -184,7 +184,8 @@ def run_one(model_name, data, H, seed, device, root_path):
     epoch_hook = getattr(model, "_epoch_start", None)
     loss_hook = getattr(model, "_train_loss", None)
 
-    optimizer = torch.optim.Adam(model.parameters(), lr=lr)
+    # official optimizers: Adam everywhere except MDMLP-EIA (AdamW, PyTorch default weight decay)
+    optimizer = (torch.optim.AdamW if model_name.startswith("MDMLP_EIA") else torch.optim.Adam)(model.parameters(), lr=lr)
     scaler = torch.cuda.amp.GradScaler(enabled=feather and device.type == "cuda")
     batch_step, epoch_step = lr_schedule(model_name.split("/")[0], data, optimizer, lr, len(loader["train"]))
     val_mse, at_val = np.inf, (np.nan, np.nan, np.nan, -1)
