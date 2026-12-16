@@ -44,6 +44,20 @@ def done_runs(out=None):
     return set(zip(d.model, d.data, d.H.astype(int), d.seed.astype(int)))
 
 
+def edge_lr(s, datas, seed):
+    """A cell whose lowest val_MSE came from lr x10 (x0.1) gets one more step out, x100 (x0.01); once, same rule for all."""
+    s = s[s.data.isin(datas)].copy()
+    s["base"] = s.model.str.split("/").str[0]
+    s["f"] = s.model.str.extract(r"lrx=([\d.e-]+)$")[0].astype(float).fillna(1.0)
+    cells = []
+    for (b, d, h), g in s.groupby(["base", "data", "H"]):
+        best = g.loc[g.val_MSE.idxmin()]
+        cfg = best.model.split("lrx=")[0].rstrip("/+")
+        if best.f in (10, 0.1):
+            cells.append((f"{cfg}{'+' if 'grid=' in cfg else '/'}lrx={best.f * (10 if best.f > 1 else 0.1):g}", d, int(h), seed))
+    return cells
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--models", default=",".join(["FEATHer"] + T.COMPARED))
@@ -64,6 +78,10 @@ def main():
 
     seeds = [int(s) for s in a.seeds.split(",")] if a.seeds else T.RUNS[:1] if a.models == "search" else T.RUNS
     if a.chosen:
+        ext = edge_lr(pd.read_csv(a.chosen), a.data.split(","), seeds[0])
+        if ext and not a.check:
+            print(f"{len(ext)} cells chose an end of the learning-rate range: one more step")
+            launch(a, ext, a.chosen)
         s = pd.read_csv(a.chosen)
         s["base"] = s.model.str.split("/").str[0]
         best = s.loc[s.groupby(["base", "data", "H"]).val_MSE.idxmin()]
@@ -79,7 +97,11 @@ def main():
                  if d in a.data.split(",") for f in (0.1, 10) for x in seeds]
     else:
         cells = plan(a.models.split(","), a.data.split(","), seeds)
-    done = done_runs(a.out)
+    launch(a, cells, a.out)
+
+
+def launch(a, cells, out_file):
+    done = done_runs(out_file)
     missing = [c for c in cells if c not in done]
     print(f"{len(cells)} runs planned, {len(cells) - len(missing)} done, {len(missing)} missing")
     if missing:
@@ -90,7 +112,7 @@ def main():
     groups = {}
     for m, d, h, s in missing:
         groups.setdefault((m, d, h), []).append(s)
-    out = a.out or os.path.join(RES, "_incoming", f"{a.host}.csv")
+    out = out_file or os.path.join(RES, "_incoming", f"{a.host}.csv")
     os.makedirs(os.path.dirname(out), exist_ok=True)
     if not os.path.exists(out):     # header first, so concurrent workers only append rows
         open(out, "w", newline="").write(",".join(T.FIELDS) + "\n")

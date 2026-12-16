@@ -268,7 +268,7 @@ def main():
     os.makedirs(os.path.dirname(a.out), exist_ok=True)
     for m in a.models.split(","):
         for data in a.data.split(","):
-            if m not in models_for(data) and not m.startswith("FEATHer/grid="):   # + the FEATHer lr step
+            if m not in models_for(data) and not (m.startswith("FEATHer/grid=") or "lrx=" in m):   # + lr steps
                 continue
             hs = [int(h) for h in a.horizons.split(",")] if a.horizons else horizons(m, data)
             for H in hs:
