@@ -73,13 +73,15 @@ hourly NREL series, not the 10-minute Solar-Energy set of LSTNet.
 Input length 96, horizons 96 / 192 / 336 / 720 (SML 24 / 48 / 96 / 192), batch 32, Adam, 50 epochs, no early
 stopping. The validation and the test splits are evaluated after every epoch; the reported numbers are the test MSE,
 MAE and COR of the epoch with the lowest validation MSE. Each compared model uses its official setting and
-learning-rate schedule for the dataset where one exists; where none exists it uses its ETTh1 setting (MDMLP-EIA, with
-no official rows: its defaults) with the learning rate chosen from {0.1, 1, 10} x that value. FEATHer's setting is chosen from 54 candidates (period 6 / 12, kernel
-6 / 8 / 10, d_state 5 / 10 / 15, bands 2 / 3 / 4). Choices use the lowest validation MSE of one run; the chosen
-setting is then run five times.
+learning-rate schedule for the dataset where one exists, else its ETTh1 setting (MDMLP-EIA, with no official rows: its
+defaults); on every dataset its learning rate is chosen from {0.1, 1, 10} x that setting's value. FEATHer's setting is chosen from 108 candidates (period 6 / 12 / 24 /
+48, kernel 6 / 8 / 10, d_state 5 / 10 / 15, bands 2 / 3 / 4; a period must divide the horizon), then its learning rate
+from {0.1, 1, 10} x 5e-3 with that setting. Choices use the lowest validation MSE of one run; the chosen setting is
+then run five times.
 
 ```bash
 python run.py --models search --out results/search.csv          # settings
+python run.py --feather_lr results/search.csv --out results/search.csv
 python run.py --chosen results/search.csv --out results/final.csv
 python run.py --check                                                                           # what is missing
 ```

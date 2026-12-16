@@ -10,7 +10,7 @@ the official loss through the wrapper's _train_loss (DiPE-Linear, MDMLP-EIA).
 FEATHer: L1 loss, Adam 5e-3, cosine schedule, AMP, gradient clipping 1.0.
 Settings chosen on the validation split (val_MSE = lowest validation MSE over the epochs), one seed:
 "FEATHer/grid=<period>_<kernel>_<d_state>_<bands>" over GRID, and "<Model>/lrx=<factor>" = the lr times the factor
-for every compared model on a dataset without its own official row (search_for below). run.py --chosen then runs the
+for every compared model on every dataset (search_for below). run.py --chosen then runs the
 chosen setting of every cell with five seeds.
 FEATHER below = the settings of the TPAMI submission (chosen there on the test split; kept for comparison only).
 Ablation (Weather only): model "FEATHer/<option>=<value>" = FEATHer with one component changed
@@ -50,7 +50,7 @@ LRADJ = {"DLinear": (0.5, 1), "iTransformer": (0.5, 1), "PatchTST": (0.9, 3), "T
 ABLATION = {96: ["bands=" + b for b in "P H M L PH PM PL HM HL ML PHM PHL PML HML".split()]
                 + ["dtk=none", "dtk=linear", "dtk=shallow", "gate=none", "gate=uniform", "gate=softmax"],
             720: ["head=mlp", "head=conv", "head=linear"]}
-GRID = [f"FEATHer/grid={p}_{k}_{d}_{b}" for p in (6, 12) for k in (6, 8, 10) for d in (5, 10, 15) for b in (2, 3, 4)]
+GRID = [f"FEATHer/grid={p}_{k}_{d}_{b}" for p in (6, 12, 24, 48) for k in (6, 8, 10) for d in (5, 10, 15) for b in (2, 3, 4)]
 COMPARED = ["DLinear", "PatchTST", "iTransformer", "TQNet", "FITS", "SparseTSF", "TimeMixer", "MDMLP_EIA", "DiPE_Linear"]
 DATA = ["ETTh1", "ETTh2", "AirQuality", "SML", "Weather", "Solar", "Traffic", "Electricity"]
 OLD_NAME = {"Solar": "nrel"}
@@ -102,25 +102,26 @@ def models_for(data):
 
 
 def search_for(data):
-    return GRID + [f"{m}/lrx={f}" for m in COMPARED if data not in B._config(m).get("datasets", {}) for f in (0.1, 1, 10)]
+    return GRID + [f"{m}/lrx={f}" for m in COMPARED for f in (0.1, 1, 10)]
 
 
 def horizons(model, data):
-    return [h for h, vs in ABLATION.items() if model.partition("/")[2] in vs] or HS.get(data, [96, 192, 336, 720])
+    hs = [h for h, vs in ABLATION.items() if model.partition("/")[2] in vs] or HS.get(data, [96, 192, 336, 720])
+    p = int(model.split("grid=")[1].split("_")[0]) if "grid=" in model else 1
+    return [h for h in hs if h % p == 0]            # the SPK needs H divisible by the period
 
 
 def settings(model, data, H):
-    base, _, variant = model.partition("/")
-    key, _, value = variant.partition("=")
+    base, _, variant = model.partition("/")          # variant = "key=value" options joined by "+"
+    opts = dict(o.split("=") for o in variant.split("+")) if variant else {}
+    f = float(opts.pop("lrx", 1))
     if base == "FEATHer":
-        p, k, d, b = map(int, value.split("_")) if key == "grid" else FEATHER[data][H]
-        extra = {key: value} if variant and key != "grid" else {}
-        return 5e-3, {"period": p, "kernel_size": k, "d_state": d, "num_bands": b, "use_norm": True, **extra}
+        p, k, d, b = map(int, opts.pop("grid").split("_")) if "grid" in opts else FEATHER[data][H]
+        return 5e-3 * f, {"period": p, "kernel_size": k, "d_state": d, "num_bands": b, "use_norm": True, **opts}
     rows = B._config(base).get("datasets", {})
     src = data if data in rows or not rows else "ETTh1"
     s = {**B.get_method_defaults(base), **B.get_dataset_overrides(base, src, H)}
-    lr = s.pop("lr", 1e-3)
-    return lr * float(value) if key == "lrx" else lr, s
+    return s.pop("lr", 1e-3) * f, s
 
 
 def lr_schedule(model, data, optimizer, lr, steps_per_epoch):
@@ -266,7 +267,7 @@ def main():
     os.makedirs(os.path.dirname(a.out), exist_ok=True)
     for m in a.models.split(","):
         for data in a.data.split(","):
-            if m not in models_for(data):
+            if m not in models_for(data) and not m.startswith("FEATHer/grid="):   # + the FEATHer lr step
                 continue
             hs = [int(h) for h in a.horizons.split(",")] if a.horizons else horizons(m, data)
             for H in hs:

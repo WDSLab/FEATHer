@@ -56,6 +56,8 @@ def main():
     ap.add_argument("--host", default=socket.gethostname().split(".")[0])
     ap.add_argument("--seeds", default="", help="default: one run for the search, five otherwise")
     ap.add_argument("--out", default="", help="separate results file (default: results/_incoming/<host>.csv)")
+    ap.add_argument("--feather_lr", default="", help="search results file: FEATHer's best grid setting of every cell on "
+                                                     "--data with the learning rate times 0.1 and 10")
     ap.add_argument("--chosen", default="", help="search results file: final runs of all ten models on --data, a searched "
                                                  "cell with its lowest-val_MSE setting, any other cell with the official one")
     a = ap.parse_args()
@@ -69,6 +71,12 @@ def main():
         cells = [(pick.get((m, d, h), m), d, h, x) for d in a.data.split(",") for m in T.COMPARED + ["FEATHer"]
                  for h in T.horizons(m, d) for x in seeds]
         print(f"{len(pick)} searched cells in {a.chosen}")
+    elif a.feather_lr:
+        s = pd.read_csv(a.feather_lr)
+        s = s[s.model.str.startswith("FEATHer/grid=") & ~s.model.str.contains("lrx")]
+        best = s.loc[s.groupby(["data", "H"]).val_MSE.idxmin()]
+        cells = [(f"{m}+lrx={f}", d, int(h), x) for m, d, h in zip(best.model, best.data, best.H)
+                 if d in a.data.split(",") for f in (0.1, 10) for x in seeds]
     else:
         cells = plan(a.models.split(","), a.data.split(","), seeds)
     done = done_runs(a.out)
