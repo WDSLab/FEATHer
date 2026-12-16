@@ -43,6 +43,7 @@ FEATHER = {"Weather": {96: (6, 6, 15, 4), 192: (6, 6, 15, 4), 336: (6, 6, 15, 3)
            "Traffic": {96: (6, 6, 15, 4), 192: (6, 6, 15, 4), 336: (6, 6, 15, 3), 720: (6, 6, 10, 4)},
            "Electricity": {96: (6, 6, 5, 2), 192: (6, 6, 5, 3), 336: (6, 6, 5, 2), 720: (6, 6, 5, 2)}}
 # lr after each epoch in the official scripts (the Weather scripts pass none): type1 = halve, type3 = decay
+# (PatchTST Traffic / Electricity: lradj TST in the official scripts, see lr_schedule)
 LRADJ = {"DLinear": (0.5, 1), "iTransformer": (0.5, 1), "PatchTST": (0.9, 3), "TQNet": (0.8, 3),
          "SparseTSF": (0.8, 3), "FITS": (0.95, 1)}
 # Weather ablation: horizon -> variants.  Table 7 bands, Table 8 dtk, Table 9 gate (H = 96); Table 10 head (H = 720)
@@ -122,9 +123,9 @@ def settings(model, data, H):
     return lr * float(value) if key == "lrx" else lr, s
 
 
-def lr_schedule(model, optimizer, lr, steps_per_epoch):
+def lr_schedule(model, data, optimizer, lr, steps_per_epoch):
     """(per-batch step, per-epoch step) of the official schedule."""
-    if model == "TimeMixer":       # lradj TST: OneCycle, pct_start 0.2, stepped per batch
+    if model == "TimeMixer" or (model == "PatchTST" and data in ("Traffic", "Electricity")):   # lradj TST: OneCycle, pct_start 0.2, per batch
         sched = torch.optim.lr_scheduler.OneCycleLR(optimizer, max_lr=lr, steps_per_epoch=steps_per_epoch,
                                                     pct_start=0.2, epochs=EPOCHS)
         return sched.step, lambda epoch: None
@@ -184,7 +185,7 @@ def run_one(model_name, data, H, seed, device, root_path):
 
     optimizer = torch.optim.Adam(model.parameters(), lr=lr)
     scaler = torch.cuda.amp.GradScaler(enabled=feather and device.type == "cuda")
-    batch_step, epoch_step = lr_schedule(model_name.split("/")[0], optimizer, lr, len(loader["train"]))
+    batch_step, epoch_step = lr_schedule(model_name.split("/")[0], data, optimizer, lr, len(loader["train"]))
     val_mse, at_val = np.inf, (np.nan, np.nan, np.nan, -1)
 
     def predict(split):
