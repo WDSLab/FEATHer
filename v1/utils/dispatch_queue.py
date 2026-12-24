@@ -13,12 +13,12 @@ import threading
 import time
 
 
-def free_gb(gpu):
-    """Free memory of a visible GPU (nvidia-smi counts every process on it), None if it cannot be read."""
+def free_gb(gpu, field="free"):
+    """Free (or total) memory of a visible GPU (nvidia-smi counts every process on it), None if it cannot be read."""
     vis = os.environ.get("CUDA_VISIBLE_DEVICES", "")
     idx = vis.split(",")[gpu] if vis else str(gpu)
     try:
-        out = subprocess.run(["nvidia-smi", "--query-gpu=memory.free", "--format=csv,noheader,nounits", "-i", idx],
+        out = subprocess.run(["nvidia-smi", f"--query-gpu=memory.{field}", "--format=csv,noheader,nounits", "-i", idx],
                              capture_output=True, text=True, timeout=30).stdout
         return float(out.split()[0]) / 1024
     except (OSError, ValueError, IndexError, subprocess.SubprocessError):
@@ -28,7 +28,7 @@ def free_gb(gpu):
 def run_on_gpus(jobs, ngpu, base_gpu=0, jobs_per_gpu=1, need=None, margin=8.0):
     """jobs = [(label, argv without --gpu)]; ngpu * jobs_per_gpu workers, worker i on GPU base_gpu + i % ngpu.
     need(label) = GB a job takes: a worker starts it only when the GPU has that much free + margin, counting jobs
-    started in the last 3 minutes as not yet allocated.
+    started in the last 3 minutes as not yet allocated; a job larger than the whole GPU starts once none of ours runs on it.
     Returns the labels whose command failed (their cells stay missing, so a re-run retries exactly those).
     One Ctrl+C stops the queue and kills the running children."""
     q = queue.Queue()
@@ -38,14 +38,18 @@ def run_on_gpus(jobs, ngpu, base_gpu=0, jobs_per_gpu=1, need=None, margin=8.0):
     lock = threading.Lock()
     stop = threading.Event()
     started = []                                       # (time, gpu, GB) of recent launches
+    busy = {}                                          # gpu -> our jobs running on it
 
     def wait_for_memory(gpu, gb):
+        total = free_gb(gpu, "total")
+        too_big = total is not None and gb + margin > total
         while not stop.is_set():
             free = free_gb(gpu)
             with lock:
                 pending = sum(g for t, u, g in started if u == gpu and time.time() - t < 180)
-                if free is None or free - pending >= gb + margin:
+                if free is None or free - pending >= gb + margin or too_big and not busy.get(gpu):
                     started.append((time.time(), gpu, gb))
+                    busy[gpu] = busy.get(gpu, 0) + 1
                     return
             time.sleep(30)
     n_workers = max(1, int(ngpu)) * max(1, int(jobs_per_gpu))
@@ -60,6 +64,9 @@ def run_on_gpus(jobs, ngpu, base_gpu=0, jobs_per_gpu=1, need=None, margin=8.0):
                 return
             if need is not None:
                 wait_for_memory(gpu, need(label))
+            else:
+                with lock:
+                    busy[gpu] = busy.get(gpu, 0) + 1
             cmd = list(cmd) + ["--gpu", str(gpu)]
             with lock:
                 print(f"\n>>> [gpu{gpu}] {label}\n  CMD: " + " ".join(shlex.quote(c) for c in cmd), flush=True)
@@ -69,6 +76,7 @@ def run_on_gpus(jobs, ngpu, base_gpu=0, jobs_per_gpu=1, need=None, margin=8.0):
                 with lock:
                     print(f"  [WARN] [gpu{gpu}] launch failed for {label}: {e!r}", flush=True)
                     failed.append(label)
+                    busy[gpu] -= 1
                 continue
             with lock:
                 live.add(p)
@@ -77,6 +85,7 @@ def run_on_gpus(jobs, ngpu, base_gpu=0, jobs_per_gpu=1, need=None, margin=8.0):
             ret = p.wait()
             with lock:
                 live.discard(p)
+                busy[gpu] -= 1
                 if ret != 0 and not stop.is_set():
                     print(f"  [WARN] [gpu{gpu}] worker returned {ret} for: {label}", flush=True)
                     failed.append(label)

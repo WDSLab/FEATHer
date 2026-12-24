@@ -5,7 +5,7 @@ Board: `lm3s6965evb` emulated by QEMU (ARM Cortex-M3, 256 KB flash, 64 KB SRAM);
 ## What is checked
 - One float32 C port per model. Weights sit in RAM (random values); every intermediate tensor has its own static
   array (no memory reuse).
-- RAM budget (16, 32, 64 KB) = the length of the SRAM region in the linker script; static data and the stack must fit.
+- RAM budget (16, 32, 64 KB) = the length of the SRAM region in the linker script; static data must fit, and the stack uses what remains.
 - O = links and runs to `SUCCESS` under QEMU; X = does not link or does not finish.
 - Accuracy, time and power are not measured (random weights, emulation).
 

@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
 """Table 5: parameters, operations and inference time of the ten models on ETTh1, Weather and Solar -> analysis/complexity.csv.
 
-Each model is built as scripts/train.py builds it (same settings).  One forecast = batch 1, L = 96, all channels.
+Each model is built as scripts/train.py builds it: FEATHer with the setting chosen in the search (lowest val_MSE,
+as run.py --chosen picks it), the others with their official setting.  One forecast = batch 1, L = 96, all channels.
   params   trainable parameters, in real numbers (a complex weight of FITS = 2)
   FLOPs    operations of the forward pass, counted per executed operation with the counter of FEATHer-v2
            (tools/paper/count_flops.py): matrix products and convolutions = 2 x multiply-accumulates
@@ -14,6 +15,8 @@ Each model is built as scripts/train.py builds it (same settings).  One forecast
     python tools/paper/complexity.py --out FILE       # smoke tests: a temp folder
     python tools/paper/complexity.py --capacity       # Table 11: FEATHer on ETTh1, H = 96 with d_state halved / kept /
                                                       # doubled -> analysis/complexity_capacity.csv
+    python tools/paper/complexity.py --by-dataset     # Fig. 2: params only, the ten models on all eight datasets, median
+                                                      # over the horizons -> analysis/params_by_dataset.csv (no GPU)
 """
 import argparse
 import math
@@ -32,12 +35,29 @@ sys.path[:0] = [ROOT, os.path.join(ROOT, "scripts")]
 import baselines as B              # noqa: E402
 import train as T                  # noqa: E402
 
-# channels, time-feature columns of the old loader, freq passed to TimeMixer (scripts/train.py run_one)
-DATA = {"ETTh1": (7, 4, "h"), "Weather": (21, 1, "m"), "Solar": (137, 4, "h")}
-# FEATHer settings of the TPAMI numbers (hparam_analysis/best_configs.csv): period, kernel, d_state, bands
-FEATHER = {"ETTh1": {96: (12, 6, 5, 4), 192: (6, 8, 10, 4), 336: (12, 8, 10, 3), 720: (12, 8, 15, 3)},
-           "Weather": T.FEATHER["Weather"],
-           "Solar": {96: (12, 6, 10, 2), 192: (12, 8, 15, 4), 336: (12, 6, 10, 4), 720: (6, 6, 5, 3)}}
+from utils import data_factory     # noqa: E402
+
+DATA = ["ETTh1", "Weather", "Solar"]
+SEARCH = os.path.join(ROOT, "results", "search.csv")                # run.py --models search and --feather_lr
+NAME = {"MDMLP_EIA": "MDMLP-EIA", "DiPE_Linear": "DiPE-Linear"}     # names in the draft tables
+
+
+def chosen():
+    s = pd.read_csv(SEARCH)
+    s = s[s.model.str.split("/").str[0] == "FEATHer"]
+    best = s.loc[s.groupby(["data", "H"]).val_MSE.idxmin()]
+    return {(d, int(h)): m for d, h, m in zip(best.data, best.H, best.model)}
+
+
+def shape(data):
+    """channels, time-feature columns and TimeMixer freq, as scripts/train.py run_one gets them."""
+    old = T.OLD_NAME.get(data, data)
+    root = os.path.join(ROOT, "data") + "/"
+    df, freq, embed = data_factory.data_select(old, root)
+    ds = data_factory.data_provider(root, old, "M", 1, T.SEQ_LEN, T.SEQ_LEN, 96, "test")[0]
+    return df.shape[1] - 1, ds[0][2].shape[-1], freq if embed == "timeF" else "h"
+
+
 MODELS = ["DLinear", "PatchTST", "iTransformer", "TQNet", "FITS", "SparseTSF", "TimeMixer", "MDMLP_EIA",
           "DiPE_Linear", "FEATHer"]
 
@@ -73,14 +93,11 @@ class Count(TorchDispatchMode):
 
 
 def build(model, data, H, d_state=None):
-    C, n_mark, freq = DATA[data]
-    if model == "FEATHer":
-        p, k, d, b = FEATHER[data][H]
-        d = d_state or d
-        s = {"period": p, "kernel_size": k, "d_state": d, "num_bands": b, "use_norm": True}
-    else:
-        _, s = T.settings(model, data, H)
-        s.pop("loss", None)
+    C, n_mark, freq = SHAPE[data]
+    _, s = T.settings(CHOSEN[(data, H)] if model == "FEATHer" else model, data, H)
+    s.pop("loss", None)
+    if d_state:
+        s["d_state"] = d_state
     args = argparse.Namespace(seq_len=T.SEQ_LEN, pred_len=H, tm_freq=freq, **s)
     net = B.get_model(model, args, n_features=C, seq_len=T.SEQ_LEN, pred_len=H).float().eval()
     needs = getattr(net, "extra_inputs", ())
@@ -112,24 +129,43 @@ def measure(model, data, H, device, d_state=None):
             torch.cuda.synchronize()
             if i >= 50:
                 times.append(time.perf_counter() - t0)
-    return dict(model=model, data=data, H=H, params=sum(p.numel() * (2 if p.is_complex() else 1) for p in net.parameters()),
+    return dict(model=model, setting=CHOSEN[(data, H)] if model == "FEATHer" else "", data=data, H=H, params=count(net),
                 FLOPs=int(counter.n),
                 time_ms=round(float(np.median(times)) * 1e3, 4))
+
+
+def count(net):
+    return sum(p.numel() * (2 if p.is_complex() else 1) for p in net.parameters())
+
+
+def by_dataset():
+    rows = [dict(data=d, model=NAME.get(m, m), H=h, params=count(build(m, d, h)[0])) for d in T.DATA
+            for m in T.COMPARED + ["FEATHer"] for h in T.HS.get(d, [96, 192, 336, 720]) if m != "FEATHer" or (d, h) in CHOSEN]
+    return pd.DataFrame(rows).groupby(["data", "model"], sort=False).params.median().reset_index()
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out")
     ap.add_argument("--capacity", action="store_true")
+    ap.add_argument("--by-dataset", action="store_true")
     a = ap.parse_args()
-    out = a.out or os.path.join(ROOT, "analysis", "complexity_capacity.csv" if a.capacity else "complexity.csv")
+    name = "params_by_dataset.csv" if a.by_dataset else "complexity_capacity.csv" if a.capacity else "complexity.csv"
+    out = a.out or os.path.join(ROOT, "analysis", name)
+    os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
+    global CHOSEN, SHAPE
+    CHOSEN = chosen()
+    SHAPE = {d: shape(d) for d in (T.DATA if a.by_dataset else DATA)}
+    if a.by_dataset:
+        by_dataset().to_csv(out, index=False)
+        print(f"-> {out}")
+        return
     device = torch.device("cuda:0")
     if a.capacity:
-        d = FEATHER["ETTh1"][96][2]
+        d = T.settings(CHOSEN[("ETTh1", 96)], "ETTh1", 96)[1]["d_state"]
         rows = [dict(measure("FEATHer", "ETTh1", 96, device, s), d_state=s) for s in (d // 2, d, d * 2)]
     else:
         rows = [measure(m, d, H, device) for d in DATA for H in (96, 192, 336, 720) for m in MODELS]
-    os.makedirs(os.path.dirname(out), exist_ok=True)
     pd.DataFrame(rows).to_csv(out, index=False)
     print(f"{len(rows)} settings -> {out} ({torch.cuda.get_device_name(0)})")
 

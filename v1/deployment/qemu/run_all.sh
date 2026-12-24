@@ -1,6 +1,6 @@
 #!/bin/bash
 # Table 6: every port x {etth1, weather} x RAM budget {16, 32, 64} KB.
-# The budget = LENGTH of the SRAM region in the linker script (static data and the stack must fit in it).
+# The budget = LENGTH of the SRAM region in the linker script (static data must fit in it; the stack uses what remains).
 # O = links and prints SUCCESS under QEMU (lm3s6965evb); X = does not link or does not finish.
 #   bash deployment/qemu/run_all.sh > results.csv        (WSL: arm-none-eabi-gcc, qemu-system-arm; builds in /tmp)
 HERE="$(cd "$(dirname "$0")" && pwd)"

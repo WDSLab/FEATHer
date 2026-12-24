@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Training worker of all ten models under one procedure.
 
-Data code of the submitted results (utils/, Traffic first 162 channels), L = 96, batch 32, Adam, 50 epochs, no early
+Data code of the submitted results (utils/, Traffic with all 862 channels), L = 96, batch 32, Adam, 50 epochs, no early
 stopping. After every epoch the validation and the test splits are evaluated.
 Reported numbers: the test MSE, MAE and COR of the epoch with the lowest validation MSE (that epoch =
 val_epoch).
@@ -13,8 +13,6 @@ Settings chosen on the validation split (val_MSE = lowest validation MSE over th
 for every compared model on every dataset (search_for below). run.py --chosen then runs the
 chosen setting of every cell with five seeds.
 FEATHER below = the settings of the TPAMI submission (chosen there on the test split; kept for comparison only).
-Ablation (Weather only): model "FEATHer/<option>=<value>" = FEATHer with one component changed
-(baselines/FEATHer/ablation.py), trained as FEATHer.
 
     python scripts/train.py --models TimeMixer --gpu 0      (normally called by run.py)
 """
@@ -46,10 +44,6 @@ FEATHER = {"Weather": {96: (6, 6, 15, 4), 192: (6, 6, 15, 4), 336: (6, 6, 15, 3)
 # (PatchTST Traffic / Electricity: lradj TST in the official scripts, see lr_schedule)
 LRADJ = {"DLinear": (0.5, 1), "iTransformer": (0.5, 1), "PatchTST": (0.9, 3), "TQNet": (0.8, 3),
          "SparseTSF": (0.8, 3), "FITS": (0.95, 1)}
-# Weather ablation: horizon -> variants.  Table 7 bands, Table 8 dtk, Table 9 gate (H = 96); Table 10 head (H = 720)
-ABLATION = {96: ["bands=" + b for b in "P H M L PH PM PL HM HL ML PHM PHL PML HML".split()]
-                + ["dtk=none", "dtk=linear", "dtk=shallow", "gate=none", "gate=uniform", "gate=softmax"],
-            720: ["head=mlp", "head=conv", "head=linear"]}
 GRID = [f"FEATHer/grid={p}_{k}_{d}_{b}" for p in (6, 12, 24, 48) for k in (6, 8, 10) for d in (5, 10, 15) for b in (2, 3, 4)]
 COMPARED = ["DLinear", "PatchTST", "iTransformer", "TQNet", "FITS", "SparseTSF", "TimeMixer", "MDMLP_EIA", "DiPE_Linear"]
 DATA = ["ETTh1", "ETTh2", "AirQuality", "SML", "Weather", "Solar", "Traffic", "Electricity"]
@@ -60,17 +54,18 @@ EPOCHS, BATCH, SEQ_LEN = 50, 32, 96
 FIELDS = ["model", "data", "H", "seed", "MSE", "MAE", "COR", "val_epoch", "val_MSE", "settings", "params", "host", "time"]
 
 
-def corr_mean(pred, true, chunk=256):
+def corr_sums(pred, true, chunk=256):
     """COR of the TPAMI tables = utils/metrics.py corr_mean of the old code: Pearson r over time of every (window,
-    channel) pair (sample std, n - 1), then the mean over all pairs with a finite r.  Here in chunks of windows."""
+    channel) pair (sample std, n - 1) over its observed steps, then the mean over all pairs with a finite r.
+    Returns (sum of r, count) so windows can be added batch by batch."""
     total, count = 0.0, 0
     for a in range(0, len(pred), chunk):
         x, y = pred[a:a + chunk].astype(np.float64), true[a:a + chunk].astype(np.float64)
         m = np.isfinite(x) & np.isfinite(y)
         cnt = m.sum(axis=1)
         valid = cnt >= 2
-        x_mean = np.divide((x * m).sum(axis=1), cnt, where=valid)[:, None, :]
-        y_mean = np.divide((y * m).sum(axis=1), cnt, where=valid)[:, None, :]
+        x_mean = np.divide(np.where(m, x, 0.0).sum(axis=1), cnt, where=valid)[:, None, :]
+        y_mean = np.divide(np.where(m, y, 0.0).sum(axis=1), cnt, where=valid)[:, None, :]
         xc = np.where(m, x - x_mean, 0.0)
         yc = np.where(m, y - y_mean, 0.0)
         denom = np.maximum(cnt - 1, 1)
@@ -80,7 +75,7 @@ def corr_mean(pred, true, chunk=256):
         ok = valid & (sx * sy > 0)
         r = cov[ok] / (sx * sy)[ok]
         total, count = total + float(np.nansum(r)), count + int(np.isfinite(r).sum())
-    return total / count if count else float("nan")
+    return total, count
 
 
 class WithRows(torch.utils.data.Dataset):
@@ -97,8 +92,7 @@ class WithRows(torch.utils.data.Dataset):
 
 
 def models_for(data):
-    ablation = [f"FEATHer/{v}" for vs in ABLATION.values() for v in vs] if data == "Weather" else []
-    return ["FEATHer"] + COMPARED + ablation + search_for(data)
+    return ["FEATHer"] + COMPARED + search_for(data)
 
 
 def search_for(data):
@@ -106,7 +100,7 @@ def search_for(data):
 
 
 def horizons(model, data):
-    hs = [h for h, vs in ABLATION.items() if model.partition("/")[2] in vs] or HS.get(data, [96, 192, 336, 720])
+    hs = HS.get(data, [96, 192, 336, 720])
     p = int(model.split("grid=")[1].split("_")[0]) if "grid=" in model else 1
     return [h for h in hs if h % p == 0]            # the SPK needs H divisible by the period
 
@@ -117,7 +111,7 @@ def settings(model, data, H):
     f = float(opts.pop("lrx", 1))
     if base == "FEATHer":
         p, k, d, b = map(int, opts.pop("grid").split("_")) if "grid" in opts else FEATHER[data][H]
-        return 5e-3 * f, {"period": p, "kernel_size": k, "d_state": d, "num_bands": b, "use_norm": True, **opts}
+        return 5e-3 * f, {"period": p, "kernel_size": k, "d_state": d, "num_bands": b, "use_norm": True}
     rows = B._config(base).get("datasets", {})
     src = data if data in rows or not rows else "ETTh1"
     s = {**B.get_method_defaults(base), **B.get_dataset_overrides(base, src, H)}
@@ -193,18 +187,22 @@ def run_one(model_name, data, H, seed, device, root_path):
     batch_step, epoch_step = lr_schedule(model_name.split("/")[0], data, optimizer, lr, len(loader["train"]))
     val_mse, at_val = np.inf, (np.nan, np.nan, np.nan, -1)
 
-    def predict(split):
-        preds, trues, starts = [], [], []
+    def predict(split, cor=True):
+        """MSE, MAE, COR over the split, summed batch by batch (the whole test set of a big dataset does not fit in RAM)."""
+        se = ae = n = r_sum = r_n = 0
         with torch.no_grad():
             for x, y, x_mark, _, rows in loader[split]:
                 x = x.float().to(device)[:, :, :n_features]
-                preds.append(forward(x, x_mark.float().to(device), rows)[:, -H:].float().cpu().numpy())
-                trues.append(y[:, -H:, :n_features].numpy())
-                starts.append(rows.numpy())
-        p, t = np.concatenate(preds), np.concatenate(trues)
-        if observed is not None:
-            t = np.where(observed[np.concatenate(starts)[:, None] + SEQ_LEN + np.arange(H)], t, np.nan)
-        return p, t
+                p = forward(x, x_mark.float().to(device), rows)[:, -H:].float().cpu().numpy()
+                t = y[:, -H:, :n_features].numpy()
+                if observed is not None:
+                    t = np.where(observed[rows.numpy()[:, None] + SEQ_LEN + np.arange(H)], t, np.nan)
+                d = (t - p)[~np.isnan(t)]               # observed cells; a NaN prediction makes the error NaN
+                se, ae, n = se + np.sum(d ** 2), ae + np.sum(np.abs(d)), n + d.size
+                if cor:
+                    s, c = corr_sums(p, t)
+                    r_sum, r_n = r_sum + s, r_n + c
+        return float(se / n), float(ae / n), (r_sum / r_n if r_n else float("nan"))
     for epoch in range(EPOCHS):
         if epoch_hook is not None:
             epoch_hook(epoch)
@@ -233,10 +231,8 @@ def run_one(model_name, data, H, seed, device, root_path):
         epoch_step(epoch)
 
         model.eval()
-        p, t = predict("val")
-        v = float(np.nanmean((t - p) ** 2))
-        p, t = predict("test")
-        mse, mae, cor = float(np.nanmean((t - p) ** 2)), float(np.nanmean(np.abs(t - p))), corr_mean(p, t)
+        v = predict("val", cor=False)[0]
+        mse, mae, cor = predict("test")
         if v < val_mse:                                                   # the epoch with the best validation MSE
             val_mse, at_val = v, (mse, mae, cor, epoch)
         print(f"  {model_name} {data} H{H} s{seed} ep {epoch + 1}/{EPOCHS} | val MSE {v:.4f} | test MSE {mse:.4f}"

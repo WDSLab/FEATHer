@@ -26,7 +26,7 @@ from utils.dispatch_queue import run_on_gpus           # noqa: E402
 RES = os.path.join(ROOT, "results")
 BIG_FIRST = ["Electricity", "Traffic", "Weather", "Solar", "SML", "AirQuality", "ETTh2", "ETTh1"]   # long jobs first
 # peak GPU memory of one run, GB (Traffic, 862 channels, H 720, measured 12-17); other models and datasets take less
-NEED_GB = {"TimeMixer": 34, "iTransformer": 11, "PatchTST": 10, "MDMLP_EIA": 7, "SparseTSF": 5}
+NEED_GB = {"TimeMixer": 40, "iTransformer": 13, "PatchTST": 10, "MDMLP_EIA": 7, "SparseTSF": 5}
 
 
 def plan(models, datas, seeds):       # model "search" = every run of T.search_for(data)
