@@ -36,7 +36,7 @@ static void check(const char *name, const float *got,
         float rd = ad / (fabsf(ref[i]) + 1e-12f);
         if (ad > max_abs) max_abs = ad;
         if (rd > max_rel) max_rel = rd;
-        if (ad > ATOL + RTOL * fabsf(ref[i])) {
+        if (!(ad <= ATOL + RTOL * fabsf(ref[i]))) {   /* also true for NaN */
             if (!bad) bad_idx = i;
             ++bad;
         }

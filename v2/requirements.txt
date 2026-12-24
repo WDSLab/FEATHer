@@ -45,6 +45,13 @@ optuna==4.5.0   # hyperparameter tuning (tools/results/tune.py)
 tqdm>=4.62.0
 
 # ----------------------------------------------
+# Optional: board tools (deployment/board)
+# ----------------------------------------------
+# pyserial>=3.5      # replay.py, power_run.py
+# unicorn>=2.1       # op_count.py
+# pyelftools>=0.32   # op_count.py
+
+# ----------------------------------------------
 # Optional: Edge deployment (ONNX export)
 # ----------------------------------------------
 # onnx>=1.12.0

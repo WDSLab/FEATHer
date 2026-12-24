@@ -85,10 +85,11 @@ STM32 14.3.rel1 (STM32CubeIDE 2.2.0) at `-O2` and needs an STM32CubeIDE project 
 (see `deployment/board/tools/board_prep.py`).
 
 ```bash
-# C ports against PyTorch, stage by stage (x86 build)
-python deployment/board/export/export_golden_<m>.py [--pred_len H] [--d_model D]
+# C ports against PyTorch, stage by stage (x86 build): the FFT plan once, then every port <m> at its default size
+python deployment/board/export/golden_io.py
+python deployment/board/export/export_golden_<m>.py
 make -C deployment/board test
-python deployment/board/test/check_sizes.py
+python deployment/board/test/check_sizes.py               # the same at other horizons, channel counts and settings
 
 # flash and SRAM of one setting, without a board
 python deployment/board/tools/chip_verdict.py --models feather_ci --data MetroPT3 --H 96
@@ -105,7 +106,7 @@ python deployment/board/replay/replay_flash.py --model FEATHer_core --H 96
 python deployment/board/replay/replay.py --model FEATHer_core --data MetroPT3 --H 96 --port <COM> --every 60
 ```
 
-Port names `<m>`: `feather`, `stsf`, `stsf_mlp`, `mixlinear`, `fits`, `cmos`, `timebase`, `phaseformer`.
+Port names `<m>`: `feather`, `feather_v1`, `stsf`, `stsf_mlp`, `mixlinear`, `fits`, `cmos`, `timebase`, `phaseformer`.
 
 ## License
 

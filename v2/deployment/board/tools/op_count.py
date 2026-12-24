@@ -341,18 +341,20 @@ class Ops(TorchDispatchMode):
 
 
 def torch_ops(tier: str, model: str, data: str, H: int, knobs: dict) -> Ops:
-    """One forward pass of the setting, built as count_flops.py (and the worker) builds it, counted by the rules."""
+    """One forward pass of the setting, built as the training worker builds it, counted by the rules."""
     from argparse import Namespace
-    sys.path.insert(0, str(bp.ROOT / "tools" / "paper"))
-    import count_flops as CF
-    group = CF.P.tier_group(tier)
-    _, _, settings = CF.P.resolve(model, group, data, H, CF.P.mfg_main_config_id(model))
-    args = Namespace(**{**CF.S.DEFAULT_ARGS, "model": CF.P.registry_name(model), **settings,
+    sys.path[:0] = [str(bp.ROOT), str(bp.ROOT / "tools" / "results")]
+    import protocol as P
+    import tune_space as S
+    from baselines import get_model
+    group = P.tier_group(tier)
+    _, _, settings = P.resolve(model, group, data, H, P.mfg_main_config_id(model))
+    args = Namespace(**{**S.DEFAULT_ARGS, "model": P.registry_name(model), **settings,
                         **{k: v for k, v in knobs.items() if k != "lr"}})
-    C = CF.S.CHANNELS[data]
+    C = S.CHANNELS[data]
     torch.manual_seed(0)
-    net = CF.get_model(args.model, args, n_features=C, seq_len=CF.S.L, pred_len=H).float().eval()
-    x = torch.randn(1, CF.S.L, C)
+    net = get_model(args.model, args, n_features=C, seq_len=S.L, pred_len=H).float().eval()
+    x = torch.randn(1, S.L, C)
     ops = Ops()
     with torch.no_grad(), ops:
         y = net(x)
