@@ -7,7 +7,7 @@ paper, and instructions.
 | Version | Folder | Paper | Scope |
 |---|---|---|---|
 | v1 | [`v1/`](v1/) | Preprint: *FEATHer: Fourier-Efficient Adaptive Temporal Hierarchy Forecaster for Time-Series Forecasting*, [arXiv:2601.11350](https://arxiv.org/abs/2601.11350) | The first FEATHer model, evaluated on standard benchmarks and sensor and energy data |
-| v2 | [`v2/`](v2/) | *FEATHer: Lightweight long-horizon forecasting on microcontrollers for manufacturing systems* (under review) | Forecasting on a microcontroller: six industrial datasets, size-budgeted comparison with lightweight models, C ports measured on STM32 boards |
+| v2 | [`v2/`](v2/) | *FEATHer v2: Lightweight long-horizon forecasting on microcontrollers for manufacturing systems* (under review) | Forecasting on a microcontroller: six industrial datasets, size-budgeted comparison with lightweight models, C ports measured on STM32 boards |
 
 Author: Jaehoon Lee ([@ijaehun](https://github.com/ijaehun)) · questions via GitHub Issues
 
